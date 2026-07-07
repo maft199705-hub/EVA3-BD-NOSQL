@@ -1,0 +1,20 @@
+mongodb://admin:mQhupl0geUCUUs%2FzNuD06SlS7ZXHNr96@76.13.225.159:27017/?authSource=admin
+
+# 1. Detener y eliminar el contenedor + el volumen de datos
+cd /root/mongo
+docker compose down -v
+
+# 2. Eliminar la imagen de Mongo descargada (libera espacio en disco)
+docker rmi mongo:7
+
+# 3. Cerrar el puerto en el firewall
+ufw delete allow 27017/tcp
+ufw status
+
+# 4. Eliminar la carpeta del proyecto (docker-compose.yml, .env con la contraseña)
+cd /root
+rm -rf /root/mongo
+
+# 5. Verificar que ya no quede nada corriendo ni la carpeta
+docker ps -a | grep mongo
+ls /root | grep mongo
