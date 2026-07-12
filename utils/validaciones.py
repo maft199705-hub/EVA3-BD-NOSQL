@@ -29,59 +29,96 @@ def validar_numero(mensaje, valor_minimo=0, valor_maximo=None):
             print("ERROR: Debe ingresar un número entero válido (solo dígitos).")
 
 def seleccionar_opcion(mensaje, opciones_validas):
-    """Obliga al usuario a ingresar una opción que esté dentro de la lista permitida."""
+    """Muestra las opciones numeradas y obliga al usuario a elegir por su índice."""
     while True:
-        print(f"OPCIONES: {', '.join(opciones_validas)}")
-        entrada = input(mensaje).strip()
+        print("\nOPCIONES DISPONIBLES:")
+        for i in range(len(opciones_validas)):
+            print(f"  {i + 1}.- {opciones_validas[i]}")
         
-        if entrada in opciones_validas:
-            return entrada
-        else:
-            print("ERROR: La opción ingresada no es válida. Intente nuevamente.")
+        try:
+            seleccion = int(input(f"\n{mensaje}"))
+            # Valida que el número calce con el rango de la lista
+            if 1 <= seleccion <= len(opciones_validas):
+                return opciones_validas[seleccion - 1]
+            else:
+                print(f"ERROR: Debe ingresar un número entre 1 y {len(opciones_validas)}.")
+        except ValueError:
+            print("ERROR: Debe ingresar un número entero válido (solo dígitos).")
+
 
 def capturar_datos_usuario(siguiente_id=None):
     """Centraliza la captura y validación de todo el formulario de usuario."""
-    # 1. Campos de texto libre obligatorios
+    print("\n================================================")
+    print("           FORMULARIO DE USUARIO")
+    print("================================================")
+    
+    # 1. Datos de identificación básica
+    print("\n--- DATOS DE IDENTIFICACIÓN ---")
     nom = validar_texto("INGRESE NOMBRE: ")
     email = validar_texto("INGRESE EMAIL: ")
     
-    # 2. Campos con opciones fijas predefinidas
+    # 2. Configuración de opciones fijas con selección numérica
+    print("\n--- CONFIGURACIÓN DE CUENTA ---")
     idiomas_validos = ["Español", "Inglés", "Portugués"]
-    idioma = seleccionar_opcion("INGRESE IDIOMA: ", idiomas_validos)
+    idioma = seleccionar_opcion("SELECCIONE IDIOMA (Número): ", idiomas_validos)
     
     dispositivos_validos = ["Smart TV", "Notebook", "Smartphone", "Tablet", "Console"]
-    dispositivo = seleccionar_opcion("INGRESE DISPOSITIVO PRINCIPAL: ", dispositivos_validos)
+    dispositivo = seleccionar_opcion("SELECCIONE DISPOSITIVO PRINCIPAL (Número): ", dispositivos_validos)
     
-    # 3. Lógica limpia para el ingreso de hasta 3 planes (Mínimo 1)
+    # 3. Selección dinámica de planes (Mínimo 1, Máximo 3)
     planes = []
     planes_validos = ["Básico", "Estándar", "Premium"]
     print("\n--- SELECCIÓN DE PLANES (MÍNIMO 1) ---")
     
-    # El primer plan siempre es obligatorio
-    p1 = seleccionar_opcion("INGRESE PLAN 1: ", planes_validos)
+    p1 = seleccionar_opcion("SELECCIONE PLAN 1 (Número): ", planes_validos)
     planes.append(p1)
     
-    # Segundos y terceros planes condicionales con un S/N
-    opc2 = input("¿DESEA AGREGAR UN SEGUNDO PLAN? (S/N): ").strip().upper()
+    opc2 = input("\n¿DESEA AGREGAR UN SEGUNDO PLAN? (S/N): ").strip().upper()
     if opc2 == "S":
-        p2 = seleccionar_opcion("INGRESE PLAN 2: ", planes_validos)
+        p2 = seleccionar_opcion("SELECCIONE PLAN 2 (Número): ", planes_validos)
         if p2 not in planes:
             planes.append(p2)
             
-            opc3 = input("¿DESEA AGREGAR UN TERCER PLAN? (S/N): ").strip().upper()
+            opc3 = input("\n¿DESEA AGREGAR UN TERCER PLAN? (S/N): ").strip().upper()
             if opc3 == "S":
-                p3 = seleccionar_opcion("INGRESE PLAN 3: ", planes_validos)
+                p3 = seleccionar_opcion("SELECCIONE PLAN 3 (Número): ", planes_validos)
                 if p3 not in planes:
                     planes.append(p3)
 
-    print("--------------------------------------\n")
-    
-    # 4. Campos numéricos validados
+    print("\n--- DETALLES DE SUSCRIPCIÓN ---")
     pantallas = validar_numero("INGRESE PANTALLAS ACTIVAS: ", valor_maximo=4)
-    costo = validar_numero("INGRESE COSTO: ", valor_minimo=5490)
-    meses_inactivo = validar_numero("INGRESE MESES INACTIVO: ")
     
-    # 5. Construcción del diccionario estructurado para MongoDB
+    # Validación de miembros extra según restricciones del Plan Principal
+    plan_principal = planes[0]
+    if plan_principal == "Básico":
+        miembros_extra = 0
+        print("MIEMBROS EXTRA: 0 (El plan Básico no permite miembros adicionales)")
+    elif plan_principal == "Estándar":
+        miembros_extra = validar_numero("INGRESE MIEMBROS EXTRA (Máximo 1): ", valor_maximo=1)
+    else:  # Premium
+        miembros_extra = validar_numero("INGRESE MIEMBROS EXTRA (Máximo 2): ", valor_maximo=2)
+    
+    # 4. Reglas de negocio condicionales: Registrar/Modificar
+    if siguiente_id is not None:
+        # REGISTRAR: Costo automático (base + miembros extra) y meses inactivo en 0
+        valores_pantalla = {
+            "Básico": 5490,
+            "Estándar": 4160,
+            "Premium": 2673
+        }
+        costo = (valores_pantalla[plan_principal] * pantallas) + (miembros_extra * 2990)
+        print(f"COSTO CALCULADO: ${costo:,} (Plan {plan_principal} x {pantallas} Pantallas + {miembros_extra} Miembro(s) Extra)")
+        
+        meses_inactivo = 0
+        print("MESES INACTIVO: 0 (Asignado por registro nuevo)")
+    else:
+        # MODIFICAR: Apertura de datos manual para rebajas o registros históricos
+        costo = validar_numero("INGRESE COSTO (Permite modificaciones/descuentos): ", valor_minimo=0)
+        meses_inactivo = validar_numero("INGRESE MESES INACTIVO: ")
+        
+    print("\n================================================")
+    
+    # 5. Diccionario estructurado en 2 niveles para MongoDB
     dict_usuario = {
         'nombre': nom,
         'email': email,
@@ -92,13 +129,12 @@ def capturar_datos_usuario(siguiente_id=None):
         'suscripcion': {
             'planes': planes,
             'pantallas_activas': pantallas,
+            'miembros_extra': miembros_extra,
             'costo': costo,
             'meses_inactivo': meses_inactivo
         }
     }
     
-    # Si le pasamos un ID, lo agrega (sirve para registrar nuevos usuarios)
-    # Si no le pasamos nada, no lo incluye (sirve para modificar sin alterar el ID existente)
     if siguiente_id is not None:
         dict_usuario['_id'] = siguiente_id
         
