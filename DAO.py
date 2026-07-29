@@ -2,7 +2,7 @@ from pymongo import MongoClient
 
 class DAO:
     def __init__(self):
-        self.client = MongoClient('mongodb://admin:mQhupl0geUCUUs%2FzNuD06SlS7ZXHNr96@76.13.225.159:27017/?authSource=admin')
+        self.client = MongoClient('mongodb://admin:MPXFIFK8vWLoxSiOE2ILT160KS3PGY@76.13.225.159:27017/?authSource=admin')
         self.db = self.client['UsuariosNetflix']
         self.collection = self.db['Usuarios']
         
